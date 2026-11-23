@@ -795,6 +795,12 @@ function setAuthMode(mode) {
         ? 'Your question sets and history will be stored under your account.'
         : 'Your question sets and history stay with your account.';
     if (passwordInput) passwordInput.setAttribute('autocomplete', authMode === 'signup' ? 'new-password' : 'current-password');
+    const confirmation = document.getElementById('authConfirmPassword');
+    document.getElementById('authConfirmField').hidden = authMode !== 'signup';
+    confirmation.required = authMode === 'signup';
+    confirmation.disabled = authMode !== 'signup';
+    confirmation.value = '';
+    resetPasswordVisibility(document.getElementById('authForm'));
     setAuthStatus('', '');
 }
 
@@ -823,12 +829,25 @@ async function submitAuth() {
         return;
     }
 
+    const confirmPassword = document.getElementById('authConfirmPassword').value;
+    if (authMode === 'signup' && password !== confirmPassword) {
+        setAuthStatus('Passwords do not match.', 'error');
+        document.getElementById('authConfirmPassword').focus();
+        return;
+    }
     if (submitBtn) submitBtn.disabled = true;
     setAuthStatus(authMode === 'signup' ? 'Creating your account…' : 'Signing in…', 'loading');
 
     const url = authMode === 'signup' ? '/api/auth/register' : '/api/auth/login';
-    const body = authMode === 'signup' ? { username, password, email } : { username, password };
-    const res = await _authFetch(url, { method: 'POST', body: JSON.stringify(body) });
+    const body = authMode === 'signup' ? { username, password, email, confirmPassword } : { username, password };
+    let res;
+    try {
+        res = await _authFetch(url, { method: 'POST', body: JSON.stringify(body) });
+    } catch (_) {
+        setAuthStatus('Unable to connect. Please try again.', 'error');
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+    }
 
     if (!res.ok || !res.data || !res.data.ok) {
         const msg = (res.data && res.data.error) || ('Failed (HTTP ' + res.status + ')');
@@ -838,6 +857,9 @@ async function submitAuth() {
     }
 
     currentUser = res.data.user;
+    document.getElementById('authPassword').value = '';
+    document.getElementById('authConfirmPassword').value = '';
+    resetPasswordVisibility(document.getElementById('authForm'));
     setAuthStatus('Welcome, ' + currentUser.username + '!', 'success');
     if (submitBtn) submitBtn.disabled = false;
     await onSignedIn();
@@ -886,7 +908,7 @@ function paintUserPill() {
     const usage = document.getElementById('userPlanUsage');
     if (pill && currentUser) {
         pill.style.display = 'inline-flex';
-        if (name) name.textContent = currentUser.username;
+        if (name) name.textContent = currentUser.displayName || currentUser.username;
         if (usage) {
             const txt = usageBadgeText();
             usage.style.display = txt ? 'inline-flex' : 'none';
@@ -898,6 +920,7 @@ function paintUserPill() {
 async function onSignedIn() {
     paintUserPill();
     hideAuthOverlay();
+    document.dispatchEvent(new Event('quizer:signed-in'));
 
     // Pull this user's saved sets + active set + history from the server
     // before hydrating the quiz, so nothing from the previous user leaks through.
@@ -2865,3 +2888,23 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('drop', (e) => e.preventDefault());
 });
 
+
+// Delegated so toggles also work on pages detached by the router.
+function resetPasswordVisibility(form) {
+    if (!form) return;
+    form.querySelectorAll('[data-password-toggle]').forEach(button => {
+        const field = form.querySelector('#' + button.dataset.passwordToggle);
+        if (field) field.type = 'password';
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', button.getAttribute('aria-label').replace(/^Hide /, 'Show '));
+    });
+}
+document.addEventListener('click', event => {
+    const button = event.target.closest('[data-password-toggle]');
+    if (!button) return;
+    const field = document.getElementById(button.dataset.passwordToggle);
+    const show = field.type === 'password';
+    field.type = show ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(show));
+    button.setAttribute('aria-label', button.getAttribute('aria-label').replace(/^(Show|Hide) /, show ? 'Hide ' : 'Show '));
+});

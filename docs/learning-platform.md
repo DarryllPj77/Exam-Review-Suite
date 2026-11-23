@@ -95,6 +95,7 @@ module; they share one app shell (sidebar and header).
 | `/study` | Study session | `js/pages/study.js` | Start or continue an exam or training session |
 | `/generate-pdf` | Generate from PDF | `js/pages/generate-pdf.js` | Upload a PDF and generate a set |
 | `/import` | Import a set | `js/pages/import.js` | AI prompt and paste-in import |
+| `/settings` | Account settings | `js/pages/settings.js` | Profile and password changes |
 
 * **Router** (`js/router.js`, History API; there is no front-end
   framework): only the active page is attached to the page outlet
@@ -693,3 +694,24 @@ Ideas only; none of these is implemented.
   run by hand in each phase.
 * **Configurable intervals** for Smart review per user, building on
   `learning_config.SRS`.
+
+## Account settings
+
+The sidebar's Account settings route edits `users.display_name`, `username`,
+and optional `email` through `PUT /api/auth/profile`. The current password
+is required. A separate form calls `PUT /api/auth/password` with the current,
+new, and confirmed password. Both endpoints require the signed-in session,
+JSON, and a matching Origin when that header is supplied. Unique username or
+email conflicts return 409 rather than a database error.
+
+Passwords remain hashed. A successful password change increments
+`users.auth_version`; each authenticated API request checks that version
+against the signed cookie. Older cookies are rejected, while the requesting
+session receives the new version. The schema adds both new columns
+idempotently at server startup.
+
+Registration's web form requires matching passwords. The API checks
+`confirmPassword` when present, preserving older API clients. Password fields
+have accessible show/hide buttons; tab changes, successful submissions, and
+leaving settings mask or clear sensitive fields. Forgotten-password recovery
+by email remains outside the implemented signed-in password-change flow.

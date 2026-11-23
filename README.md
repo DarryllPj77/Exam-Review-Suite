@@ -8,6 +8,7 @@ each keep their own progress.
 
 - **Accounts:** sign-up and sign-in; every set, answer and score belongs to
   one user.
+- **Account settings:** edit your name, username and optional email with current-password confirmation; change your password and sign out other sessions. Registration includes password confirmation, and password fields have show/hide controls.
 - **Question sets:** generate from a PDF, import a pasted array (read as data
   only, never run), or try the built-in C# code sample set.
 - **Exam and Training:** the original timed exam and guided training, with a
@@ -29,7 +30,7 @@ each keep their own progress.
 - **Separate pages:** Dashboard (`/dashboard`), Question library
   (`/questions`), Performance history (`/performance`), Your progress
   (`/progress`), Study session (`/study`), Generate from PDF
-  (`/generate-pdf`) and Import a set (`/import`), each with its own URL, so
+  (`/generate-pdf`), Import a set (`/import`) and Account settings (`/settings`), each with its own URL, so
   Back, Forward, Refresh and bookmarks work.
 - **Your progress:** each mode's measure side by side, a "continue
   studying" list, 14-day activity and practice scores.
@@ -192,3 +193,17 @@ needed. Each gunicorn worker keeps its own small connection pool.
 ## License
 
 Add your preferred license here.
+
+## Account settings
+
+Open **Account settings** in the sidebar to update your profile or change your
+password. Both forms require the current password. Changing the password keeps
+the current session signed in and invalidates older sessions. This is a signed-in
+password change; email-based forgotten-password recovery is not implemented.
+
+`schema.sql` adds `display_name` and `auth_version` idempotently on startup.
+Profile updates use `PUT /api/auth/profile`; password changes use
+`PUT /api/auth/password`. These endpoints require a signed-in session and JSON,
+and reject an Origin from a different host. Registration accepts a
+`confirmPassword` field and checks it when supplied, preserving existing API
+clients; the web registration form always requires confirmation.

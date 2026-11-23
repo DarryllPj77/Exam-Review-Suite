@@ -3,9 +3,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const R = require('../../js/router.js');
 
-test('seven pages, each with its own path', () => {
+test('eight pages, each with its own path', () => {
     assert.deepEqual(R.ROUTES.map((r) => r.path),
-        ['/dashboard', '/questions', '/performance', '/progress', '/study', '/generate-pdf', '/import']);
+        ['/dashboard', '/questions', '/performance', '/progress', '/study', '/generate-pdf', '/import', '/settings']);
 });
 
 test('resolve: exact paths, tolerant of case and a trailing slash', () => {

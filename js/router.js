@@ -40,6 +40,7 @@
         { name: 'study', path: '/study', title: 'Study session' },
         { name: 'generate-pdf', path: '/generate-pdf', title: 'Generate from PDF' },
         { name: 'import', path: '/import', title: 'Import a set' },
+        { name: 'settings', path: '/settings', title: 'Account settings' },
     ];
     const DEFAULT_ROUTE = 'dashboard';
 

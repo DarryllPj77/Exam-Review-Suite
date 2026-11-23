@@ -33,7 +33,7 @@ class PageRoutesTest(unittest.TestCase):
             self.assertTrue((ROOT / "js" / "pages" / f"{p}.js").is_file(), p)
 
     def test_unknown_paths_and_private_files_stay_hidden(self):
-        for path in ("/settings", "/questions/extra", "/.env", "/server.py", "/js/pages/../../server.py"):
+        for path in ("/not-a-page", "/questions/extra", "/.env", "/server.py", "/js/pages/../../server.py"):
             res = self.client.get(path)
             self.assertEqual(res.status_code, 404, path)
             res.close()

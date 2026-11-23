@@ -123,7 +123,7 @@ def _allow_cors(resp):
 # shell for each, so Refresh, Back/Forward and typed URLs all work; the router
 # then shows the right page. Keep this list in step with ROUTES in router.js.
 PAGE_ROUTES = ("/dashboard", "/questions", "/performance", "/progress",
-               "/study", "/generate-pdf", "/import")
+               "/study", "/generate-pdf", "/import", "/settings")
 
 
 @app.route("/", methods=["GET"])
@@ -143,7 +143,7 @@ PUBLIC_FILES = frozenset({
     "Index.html", "Cert.css", "Cert.js", "questions.js",
     "js/core/learning.js", "js/core/literal.js", "js/core/code.js", "js/shell.js", "js/progress.js", "js/modes/flashcards.js",
     "js/modes/practice.js", "js/modes/mistakes.js", "js/modes/learn.js", "js/modes/recall.js", "js/modes/review.js", "js/modes/matching.js", "js/modes/code.js",
-    "js/router.js", "js/pages/dashboard.js", "js/pages/questions.js", "js/pages/performance.js",
+    "js/pages/settings.js", "js/router.js", "js/pages/dashboard.js", "js/pages/questions.js", "js/pages/performance.js",
     "js/pages/progress.js", "js/pages/study.js", "js/pages/generate-pdf.js", "js/pages/import.js",
 })
 
