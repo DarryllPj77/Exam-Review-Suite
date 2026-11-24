@@ -41,6 +41,14 @@ class ScheduleMathTest(unittest.TestCase):
         # 03:00 UTC on the 19th is still 22:00 on the 18th in New York.
         self.assertEqual(local_today(utc(2026, 11, 19, 3), NEW_YORK), date(2026, 11, 18))
 
+    def test_local_day_ignores_the_database_session_time_zone(self):
+        # PostgreSQL returns timestamptz in the session's zone. 18:30 on the
+        # 24th at +08:00 is still the 24th in Manila, not the 25th.
+        plus8 = timezone(timedelta(hours=8))
+        self.assertEqual(local_today(datetime(2026, 11, 24, 18, 30, tzinfo=plus8), MANILA), date(2026, 11, 24))
+        self.assertEqual(local_today(datetime(2026, 11, 24, 18, 30, tzinfo=plus8), NEW_YORK), date(2026, 11, 24))
+        self.assertEqual(local_today(datetime(2026, 11, 24, 23, 30, tzinfo=plus8), NEW_YORK), date(2026, 11, 24))
+
     def test_reviews_fall_due_at_local_midnight(self):
         self.assertEqual(local_midnight_utc(date(2026, 11, 19), MANILA), utc(2026, 11, 18, 16))
         self.assertEqual(local_midnight_utc(date(2026, 11, 19), NEW_YORK), utc(2026, 11, 19, 5))

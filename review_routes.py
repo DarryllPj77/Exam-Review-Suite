@@ -65,8 +65,16 @@ def next_schedule(outcome: str, step: int, interval: int | None) -> tuple[int, i
 
 
 def local_today(now_utc: datetime, tz_offset: int) -> date:
-    """The learner's calendar date. tz_offset = UTC minus local, in minutes."""
-    return (now_utc - timedelta(minutes=tz_offset)).date()
+    """The learner's calendar date. tz_offset = UTC minus local, in minutes.
+
+    Timestamps read from PostgreSQL carry the database session's time zone
+    (for example +08:00), so convert aware values to UTC first; otherwise the
+    offset is applied twice and late-day answers land on the next date.
+    Naive values are taken to be UTC.
+    """
+    if now_utc.tzinfo is not None:
+        now_utc = now_utc.astimezone(timezone.utc)
+    return (now_utc.replace(tzinfo=None) - timedelta(minutes=tz_offset)).date()
 
 
 def local_midnight_utc(day: date, tz_offset: int) -> datetime:
