@@ -131,7 +131,7 @@
 
     async function load() {
         const qs = `tzOffset=${tzOffset()}` + (s.setFilter ? `&setId=${encodeURIComponent(s.setFilter)}` : '');
-        const res = await fetch(root.quizApiUrl('/api/review/overview?' + qs), { credentials: 'include' });
+        const res = await root.quizFetch(root.quizApiUrl('/api/review/overview?' + qs), { credentials: 'include' });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'HTTP ' + res.status);
         s.data = data;
@@ -377,7 +377,7 @@
         ses.busy = true;
         renderCard();
         try {
-            const res = await fetch(root.quizApiUrl(`/api/review/${encodeURIComponent(it.setId)}/${encodeURIComponent(it.questionId)}/answer`), {
+            const res = await root.quizFetch(root.quizApiUrl(`/api/review/${encodeURIComponent(it.setId)}/${encodeURIComponent(it.questionId)}/answer`), {
                 method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(Object.assign({ tzOffset: tzOffset(), clientAttemptId: L().newClientId('v') }, body)),
             });

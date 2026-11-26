@@ -370,7 +370,7 @@
             <article class="card card--import" id="importCard">
                 <header class="card-head">
                     <h1 id="importTitle">Import a question set</h1>
-                    <p>Select a response format, copy the prompt, then paste the generated JavaScript array below.</p>
+                    <p>Select a response format, copy the prompt, then paste the generated JavaScript array below. Imported sets and their study data stay in this browser for your account. Clearing site data removes them; export a backup from your question library.</p>
                 </header>
 
                 <div class="import-layout">
@@ -408,7 +408,7 @@
                 </div>
 
                 <button type="button" class="btn btn--primary btn--full" onclick="importManualSet()">
-                    Save to question sets
+                    Save in this browser
                 </button>
 
                 <div id="manualImportStatus" class="upload-status" style="display: none;" role="status" aria-live="polite"></div>
@@ -1512,6 +1512,7 @@
         </section>
     </div>
 
+    <script src="/js/core/local-sets.js"></script>
     <script src="/js/core/learning.js"></script>
     <script src="/js/core/literal.js"></script>
     <script src="/js/core/code.js"></script>

@@ -41,6 +41,8 @@ its own measure (see [Progress model](#progress-model)).
 | Code challenge | Read code; predict output, find bugs, and more | On the server: choices, or typed output (normalised); nothing is run | Answer log; session in `study_sessions` |
 
 The dashboard's "Your progress" card shows these measures side by side.
+The table describes cloud sets. For new local imports, grading and equivalent
+progress/session records live in the browser (see Browser-only imports below).
 
 ## Architecture
 
@@ -127,7 +129,7 @@ module; they share one app shell (sidebar and header).
 
 ## Question ids
 
-Questions live in `question_sets.questions` (JSONB). Each now carries an
+Cloud questions live in `question_sets.questions` (JSONB). Each now carries an
 `id` (`question_ids.py`):
 
 * An existing well-formed, unique id is always kept.
@@ -715,3 +717,36 @@ Registration's web form requires matching passwords. The API checks
 have accessible show/hide buttons; tab changes, successful submissions, and
 leaving settings mask or clear sensitive fields. Forgotten-password recovery
 by email remains outside the implemented signed-in password-change flow.
+
+## Browser-only imports
+
+`js/core/local-sets.js` stores new manual imports in
+`quizer:local-sets:v1:u<userId>` in localStorage. Browser origins provide the
+outer namespace. Local sets use `qs_local_` IDs and set-local `q_local_` question
+IDs. A successful storage write precedes the library cache update, so quota or
+blocked-storage errors cannot report a successful import or trigger a fallback
+upload. Invalid JSON/version data is not silently overwritten.
+
+QSetStore merges local records with cloud summaries on sign-in, resolves local
+activation/loading/deletion/stats without HTTP writes, and retains the local
+active selection across reloads. `quizFetch` delegates local learning, history,
+and session requests to the local adapter; unknown local IDs fail locally.
+Existing cloud endpoints and PDF generation retain their previous behavior.
+Global progress, mistakes, Smart Review and performance history combine their
+cloud response with local summaries; local question snapshots are never sent in
+those summary requests. The backend supplies an exact `totals.correct` count
+for combined accuracy. In-flight summaries re-read local state after the network
+request and reject responses if the signed-in user changed.
+
+Local grading and review scheduling mirror the current server rules: exact
+choice matching, normalized Learn text, self-assessed recall, normalized code
+output (never executed), mastery after three correct Learn answers, two correct
+mistake retries, and 1/3/7/14/30-day review intervals followed by doubling up to
+180 days. Local due dates use browser-local midnight. This adapter must be kept
+in step if `learning_config.py` or server grading rules change.
+
+Export downloads only the question array, including code and optional answer
+fields; paste its JSON into the importer to restore a set. Clearing browser data
+removes local questions and their study data. Prior cloud imports are not
+migrated or deleted automatically. Login, shared config, and cloud summaries
+still use the backend; this is not a fully offline application.

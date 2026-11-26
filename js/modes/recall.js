@@ -255,7 +255,7 @@
         card.busy = true;
         renderCard();
         try {
-            const res = await fetch(root.quizApiUrl(`/api/recall/${encodeURIComponent(s.setId)}/${encodeURIComponent(card.id)}/rate`), {
+            const res = await root.quizFetch(root.quizApiUrl(`/api/recall/${encodeURIComponent(s.setId)}/${encodeURIComponent(card.id)}/rate`), {
                 method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ rating, text: $('rcTyped').value, clientAttemptId: L().newClientId('r') }),
             });

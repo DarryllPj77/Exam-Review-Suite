@@ -447,7 +447,7 @@
         cur.busy = true;
         renderQuestion();
         try {
-            const res = await fetch(root.quizApiUrl(`/api/learn/${encodeURIComponent(s.setId)}/${encodeURIComponent(cur.id)}/answer`), {
+            const res = await root.quizFetch(root.quizApiUrl(`/api/learn/${encodeURIComponent(s.setId)}/${encodeURIComponent(cur.id)}/answer`), {
                 method: 'POST', credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(Object.assign({ format: cur.format, clientAttemptId: L().newClientId('l') }, body)),

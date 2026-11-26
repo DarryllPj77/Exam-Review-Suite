@@ -666,7 +666,7 @@
         const r = run.result;
         $('ptSaveStatus').hidden = true;
         try {
-            const res = await fetch(root.quizApiUrl('/api/history'), {
+            const res = await root.quizFetch(root.quizApiUrl('/api/history'), {
                 method: 'POST', credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

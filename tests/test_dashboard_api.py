@@ -56,7 +56,7 @@ class DashboardApiTest(unittest.TestCase):
 
     def test_empty_account_has_zeroes_not_made_up_numbers(self):
         d = self.dash(self.bob)
-        self.assertEqual(d["totals"], {"sets": 0, "questions": 0, "studied": 0, "graded": 0, "accuracy": None,
+        self.assertEqual(d["totals"], {"sets": 0, "questions": 0, "studied": 0, "graded": 0, "correct": 0, "accuracy": None,
                                        "mastered": 0, "needsAttention": 0, "reviewDue": 0})
         self.assertEqual(d["continue"], [])
         self.assertEqual(len(d["activity"]), 14)
@@ -78,6 +78,7 @@ class DashboardApiTest(unittest.TestCase):
         today = d["activity"][-1]
         self.assertEqual((today["date"], today["answers"], today["graded"], today["correct"]), (d["today"], 6, 2, 1))
         self.assertEqual((d["totals"]["studied"], d["totals"]["accuracy"]), (4, 50))
+        self.assertEqual(d["totals"]["correct"], 1)
 
     def test_each_mode_keeps_its_own_measure(self):
         self.alice.put(f"/api/progress/{self.set_id}/flashcards/{self.q[0]}", json={"status": "know"})

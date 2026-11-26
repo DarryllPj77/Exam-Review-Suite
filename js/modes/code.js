@@ -494,7 +494,7 @@
         const body = typing ? { format: 'output', text: r.typed } : { format: 'choice', selected: r.selected };
         body.clientAttemptId = L().newClientId('c');
         try {
-            const res = await fetch(root.quizApiUrl(`/api/code/${encodeURIComponent(s.setId)}/${encodeURIComponent(q.id)}/answer`), {
+            const res = await root.quizFetch(root.quizApiUrl(`/api/code/${encodeURIComponent(s.setId)}/${encodeURIComponent(q.id)}/answer`), {
                 method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body),
             });

@@ -163,7 +163,7 @@
         if (!s.data) showState('loading', 'Loading your progress…');
         s.loading = (async () => {
             try {
-                const res = await fetch(root.quizApiUrl('/api/dashboard?tzOffset=' + new Date().getTimezoneOffset()), { credentials: 'include' });
+                const res = await root.quizFetch(root.quizApiUrl('/api/dashboard?tzOffset=' + new Date().getTimezoneOffset()), { credentials: 'include' });
                 const data = await res.json().catch(() => null);
                 if (res.status === 401) return;
                 if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'HTTP ' + res.status);

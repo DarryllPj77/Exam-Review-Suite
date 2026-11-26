@@ -103,7 +103,7 @@
             opts.body = JSON.stringify(opts.body);
             opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
         }
-        const res = await fetch(apiUrl(path), opts);
+        const res = await (root && root.quizFetch ? root.quizFetch : fetch)(apiUrl(path), opts);
         let data = null;
         try { data = await res.json(); } catch (_) { /* non-JSON error page */ }
         if (!res.ok || !data || data.ok === false) {

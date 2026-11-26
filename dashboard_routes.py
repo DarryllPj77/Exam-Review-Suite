@@ -252,6 +252,7 @@ def dashboard():
         "questions": sum(s["questions"] for s in set_list),
         "studied": sum(s["answers"]["studied"] for s in set_list),
         "graded": total_graded,
+        "correct": sum(correct.values()),
         "accuracy": round(sum(correct.values()) * 100 / total_graded) if total_graded else None,
         "mastered": sum(s["learn"]["mastered"] for s in set_list),
         "needsAttention": sum(s["mistakes"]["open"] for s in set_list),

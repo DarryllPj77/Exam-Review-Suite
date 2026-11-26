@@ -10,7 +10,8 @@ each keep their own progress.
   one user.
 - **Account settings:** edit your name, username and optional email with current-password confirmation; change your password and sign out other sessions. Registration includes password confirmation, and password fields have show/hide controls.
 - **Question sets:** generate from a PDF, import a pasted array (read as data
-  only, never run), or try the built-in C# code sample set.
+  only, never run), or try the built-in C# code sample set. New pasted imports
+  and their study data save in the current browser; PDF-generated sets use PostgreSQL.
 - **Exam and Training:** the original timed exam and guided training, with a
   detailed review of every session in Performance history.
 - **Eight study modes:**
@@ -207,3 +208,24 @@ Profile updates use `PUT /api/auth/profile`; password changes use
 and reject an Origin from a different host. Registration accepts a
 `confirmPassword` field and checks it when supplied, preserving existing API
 clients; the web registration form always requires confirmation.
+
+## Browser-only imported sets
+
+New sets saved from **Import a set** use `localStorage`, scoped to the signed-in
+account and website origin. Their questions, active selection, stats, answer
+history, progress and study sessions stay in that browser. Local activities are
+graded in the browser without uploading their question content or answers to
+PostgreSQL. The library marks them **Saved in this browser** and offers
+**Export**, which downloads a question-array JSON file that can be pasted into
+the importer to restore the questions. Exports do not include study progress.
+
+Existing cloud sets (including earlier imports) and PDF generation remain
+cloud-backed; no existing records are moved or deleted. Authentication,
+learning configuration and combined cloud summaries still contact the backend,
+so this reduces database usage rather than making the whole app offline.
+
+Clearing site data, using a different browser/device/domain, or losing a private
+browsing session makes local sets unavailable there. Export backups before
+clearing data. Full/blocked storage produces an import error and does not fall
+back to uploading the set. Browser storage is per browser profile, not encrypted
+by the app; account scoping keeps the normal UI separate.

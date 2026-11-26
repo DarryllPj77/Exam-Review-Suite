@@ -31,8 +31,19 @@ function quizApiUrl(path) {
 }
 
 
+// Imported sets stay in this browser; cloud-generated sets keep using the API.
+const LocalSetStore = Quizer.localSets.create({
+    storage: { getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) },
+    userId: () => currentUser && currentUser.id,
+    core: () => Quizer.learning,
+    code: () => Quizer.code,
+});
+function quizFetch(url, options) {
+    return LocalSetStore.request(url, options, (target, opts) => fetch(target, opts));
+}
+
 // ===========================================================================
-// QSetStore — PostgreSQL-backed persistence for the signed-in user.
+// QSetStore — local browser imports plus cloud-generated sets for the signed-in user.
 //
 // The store keeps an in-memory cache hydrated from the API on sign-in so the
 // rest of the app can keep calling `QSetStore.list()` / `.get(id)` etc.
@@ -64,7 +75,7 @@ const QSetStore = (function () {
         if (o.body && !(o.body instanceof FormData)) {
             o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
         }
-        return fetch(quizApiUrl(url), o).then(async (r) => {
+        return quizFetch(quizApiUrl(url), o).then(async (r) => {
             const text = await r.text();
             let data = null;
             try { data = text ? JSON.parse(text) : null; } catch (_) { /* non-JSON */ }
@@ -93,6 +104,11 @@ const QSetStore = (function () {
             cache.activeId = null;
         }
         cache.fullRecords.clear();
+        try {
+            LocalSetStore.list().forEach(_upsertSummaryFromRecord);
+            const localActive = LocalSetStore.activeId();
+            if (LocalSetStore.isLocal(localActive) && LocalSetStore.get(localActive)) cache.activeId = localActive;
+        } catch (error) { console.warn('[Local sets]', error.message); }
         cache.ready = true;
     }
 
@@ -117,6 +133,7 @@ const QSetStore = (function () {
 
     async function loadFull(id) {
         if (!id) return null;
+        if (LocalSetStore.isLocal(id)) return LocalSetStore.get(id);
         if (cache.fullRecords.has(id)) return cache.fullRecords.get(id);
         const res = await fetchJSON('/api/sets/' + encodeURIComponent(id));
         if (!res.ok || !res.data || !res.data.set) return null;
@@ -132,6 +149,7 @@ const QSetStore = (function () {
             updatedAt: record.updatedAt,
             questionCount: record.questionCount,
             sourceFilename: (record.source && record.source.filename) || null,
+            storage: record.storage || 'cloud',
             lastPlayedAt: (record.stats && record.stats.lastPlayedAt) || null,
             bestScore: (record.stats && record.stats.bestScore != null) ? record.stats.bestScore : null,
         };
@@ -144,6 +162,11 @@ const QSetStore = (function () {
     function save(record) {
         // Synchronous-looking API: optimistically update cache, then sync the API.
         if (!record || typeof record !== 'object') return null;
+        if (record.source?.type === 'manual-import' || LocalSetStore.isLocal(record.id)) {
+            const saved = LocalSetStore.save(record);
+            _upsertSummaryFromRecord(saved);
+            return saved;
+        }
         record.schemaVersion = record.schemaVersion || SCHEMA_VERSION;
         record.id = record.id || newId();
         record.createdAt = record.createdAt || new Date().toISOString();
@@ -185,6 +208,13 @@ const QSetStore = (function () {
 
     function del(id) {
         if (!id) return;
+        if (LocalSetStore.isLocal(id)) {
+            LocalSetStore.remove(id);
+            cache.summaries = cache.summaries.filter(s => s.id !== id);
+            cache.fullRecords.delete(id);
+            if (cache.activeId === id) cache.activeId = null;
+            return;
+        }
         cache.summaries = cache.summaries.filter(s => s.id !== id);
         cache.fullRecords.delete(id);
         if (cache.activeId === id) cache.activeId = null;
@@ -197,6 +227,14 @@ const QSetStore = (function () {
     }
     async function setActiveId(id) {
         const nextId = id || null;
+        if (LocalSetStore.isLocal(nextId)) {
+            try {
+                if (!LocalSetStore.get(nextId)) throw new Error('Local set not found.');
+                LocalSetStore.setActive(nextId);
+                cache.activeId = nextId;
+                return true;
+            } catch (error) { console.warn(error); return false; }
+        }
         const previousId = cache.activeId;
         cache.activeId = nextId;
 
@@ -220,6 +258,7 @@ const QSetStore = (function () {
             cache.activeId = res.data && Object.prototype.hasOwnProperty.call(res.data, 'activeId')
                 ? (res.data.activeId || null)
                 : nextId;
+            try { LocalSetStore.setActive(null); } catch (error) { console.warn('[Local sets]', error.message); }
             return cache.activeId === nextId;
         } catch (e) {
             // Do not leave the UI claiming that a set is active if persistence
@@ -231,6 +270,10 @@ const QSetStore = (function () {
     }
 
     function updateStats(id, finalScorePct) {
+        if (LocalSetStore.isLocal(id)) {
+            _upsertSummaryFromRecord(LocalSetStore.stats(id, finalScorePct));
+            return;
+        }
         // Optimistic local update for snappy UI; server is the source of truth.
         const record = cache.fullRecords.get(id);
         if (record && record.stats) {
@@ -712,7 +755,7 @@ function importManualSet() {
         questionsInput.value = '';
 
         showManualImportStatus(
-            `"${titleValue}" was saved with ${parsedArray.length} question${parsedArray.length === 1 ? '' : 's'}.`,
+            `"${titleValue}" was saved in this browser with ${parsedArray.length} question${parsedArray.length === 1 ? '' : 's'}. Export a backup from your question library.`,
             'success'
         );
     } catch (error) {
@@ -764,7 +807,7 @@ function _authFetch(url, opts) {
     if (o.body && !(o.body instanceof FormData)) {
         o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
     }
-    return fetch(quizApiUrl(url), o).then(async (r) => {
+    return quizFetch(quizApiUrl(url), o).then(async (r) => {
         const text = await r.text();
         let data = null;
         try { data = text ? JSON.parse(text) : null; } catch (_) {}
@@ -2729,6 +2772,23 @@ function renderQuestionSets() {
             actions.appendChild(useBtn);
         }
 
+        if (LocalSetStore.isLocal(s.id)) {
+            const exportBtn = document.createElement('button');
+            exportBtn.type = 'button'; exportBtn.className = 'btn btn--secondary btn--sm';
+            exportBtn.textContent = 'Export';
+            exportBtn.addEventListener('click', () => {
+                const record = LocalSetStore.get(s.id);
+                const blob = new Blob([JSON.stringify(record.questions, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob), link = document.createElement('a');
+                link.href = url; link.download = (record.title.replace(/[^a-z0-9_-]/gi, '_') || 'questions') + '.json';
+                link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+            });
+            actions.appendChild(exportBtn);
+            const label = document.createElement('span');
+            label.className = 'qset-meta'; label.textContent = 'Saved in this browser';
+            main.appendChild(label);
+        }
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'btn btn--ghost-danger btn--sm';
@@ -2814,7 +2874,8 @@ function deleteQuestionSet(id) {
     const ok = window.confirm('Delete "' + (summary.title || 'this set') + '"? This cannot be undone.');
     if (!ok) return;
     const wasActive = QSetStore.getActiveId() === id;
-    QSetStore.delete(id);
+    try { QSetStore.delete(id); }
+    catch (error) { setQuestionSetsStatus(error.message, 'error'); return; }
     renderQuestionSets();
     if (wasActive) {
         // Drop the in-flight session and reload — the next active source becomes
