@@ -12,6 +12,10 @@ each keep their own progress.
 - **Question sets:** generate from a PDF, import a pasted array (read as data
   only, never run), or try the built-in C# code sample set. New pasted imports
   and their study data save in the current browser; PDF-generated sets use PostgreSQL.
+- **Mixed Questions prompt:** combine Single Answer, Multiple Response, and
+  Multiple Select in one imported set. The copied prompt includes one valid
+  example of each type and requests an even distribution, keeping each
+  question's own `responseType` and answer-count rules.
 - **Exam and Training:** the original timed exam and guided training, with a
   detailed review of every session in Performance history.
 - **Eight study modes:**

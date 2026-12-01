@@ -351,6 +351,19 @@ const PROMPT_QUESTION_TYPE_CONFIG = Object.freeze({
             C: 'PUT commonly creates or fully replaces the resource at the target URI.'
         }
     },
+    mixed: {
+        types: ['single', 'multiple-response', 'multiple-select'],
+        copyLabel: 'Copy Mixed-Questions AI Prompt',
+        hint: 'The copied prompt combines Single Answer, Multiple Response, and Multiple Select in one question set.',
+        instruction: 'Create a MIXED question set combining Single Answer, Multiple Response, and Multiple Select. Mix their order and distribute them as evenly as possible.',
+        extraRules: [
+            '- Include all three response types when the requested question count is at least 3. For fewer than 3 questions, use distinct types without exceeding the requested count.',
+            '- Single Answer: exactly ONE correct choice; set `responseType` to `single` and `maxSelections` to 1.',
+            '- Multiple Response: at least TWO correct choices; include "Select all that apply." in the question and set `responseType` to `multiple-response`.',
+            '- Multiple Select: at least TWO correct choices; state the exact required count, such as "Choose exactly two.", and set `responseType` to `multiple-select`.',
+            '- Set `responseType` separately on EACH question. Never use `mixed` as a question responseType. The set contains different question types, not a new response type.',
+        ],
+    },
     code: {
         responseType: 'single',
         copyLabel: 'Copy Code-Challenge AI Prompt',
@@ -381,8 +394,8 @@ function getPromptQuestionTypeConfig(type) {
     return PROMPT_QUESTION_TYPE_CONFIG[type] || PROMPT_QUESTION_TYPE_CONFIG.single;
 }
 
-function buildAiPromptTemplate(type) {
-    const config = getPromptQuestionTypeConfig(type);
+// Reuse each format's real example so a mixed prompt remains import-compatible.
+function buildAiPromptExample(config, number) {
     const choiceLines = config.choices.map((choice, index) => {
         const key = String.fromCharCode(65 + index);
         return `      ${key}: \`${choice}\`${index === config.choices.length - 1 ? '' : ','}`;
@@ -390,16 +403,9 @@ function buildAiPromptTemplate(type) {
     const descriptionLines = config.answers.map((key, index) => (
         `      ${key}: \`${config.descriptions[key]}\`${index === config.answers.length - 1 ? '' : ','}`
     ));
-
     return [
-        'Generate a multiple-choice question set based on the text/topic I provide below.',
-        config.instruction,
-        'Return ONLY a raw JavaScript array (no `const`, no comments outside the array, no markdown fences) matching this exact shape.',
-        '',
-        'Example of the required output format:',
-        '[',
         '  {',
-        '    number: 1,',
+        `    number: ${number},`,
         '    // Topic/Subtopic: Example topic',
         `    text: \`${config.text}\`,`,
         ...(config.code ? [
@@ -407,16 +413,28 @@ function buildAiPromptTemplate(type) {
             `    language: \`${config.language}\`,`,
             `    challenge: \`${config.challenge}\`,`,
         ] : []),
-        '    choices: {',
-        ...choiceLines,
-        '    },',
+        '    choices: {', ...choiceLines, '    },',
         `    answer: ${JSON.stringify(config.answers)},`,
-        '    answerDescriptions: {',
-        ...descriptionLines,
-        '    },',
+        '    answerDescriptions: {', ...descriptionLines, '    },',
         `    responseType: \`${config.responseType}\`,`,
         `    maxSelections: ${config.answers.length}`,
         '  }',
+    ].join('\n');
+}
+
+function buildAiPromptTemplate(type) {
+    const config = getPromptQuestionTypeConfig(type);
+    const examples = config.types
+        ? config.types.map(getPromptQuestionTypeConfig)
+        : [config];
+    return [
+        'Generate a multiple-choice question set based on the text/topic I provide below.',
+        config.instruction,
+        'Return ONLY a raw JavaScript array (no `const`, no comments outside the array, no markdown fences) matching this exact shape.',
+        '',
+        'Example of the required output format:',
+        '[',
+        examples.map((example, index) => buildAiPromptExample(example, index + 1)).join(',\n'),
         ']',
         '',
         'Rules:',
@@ -425,7 +443,7 @@ function buildAiPromptTemplate(type) {
         '- `answer` must be an array containing every correct choice letter.',
         '- `answerDescriptions` must contain one clear explanation for EACH letter in `answer`, and no entries for incorrect choices.',
         '- Each answer description must explain why that specific choice is correct, not merely repeat the choice text.',
-        `- Set \`responseType\` to \`${config.responseType}\` for every question.`,
+        ...(config.types ? [] : [`- Set \`responseType\` to \`${config.responseType}\` for every question.`]),
         '- `maxSelections` must exactly equal the number of letters in `answer`.',
         ...(config.extraRules || []),
         `- Use backticks (\`) around all string values for \`text\`, ${config.code ? '\`code\`, \`language\`, \`challenge\`, ' : ''}\`choices\`, \`answerDescriptions\`, and \`responseType\` exactly as shown.`,
